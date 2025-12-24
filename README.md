@@ -1,3 +1,4 @@
+
 # Quiz Website
 
 A Django-based quiz application with user authentication and interactive quizzes.
@@ -74,3 +75,7 @@ Access the admin panel to:
 - `quizsite/` - Django project settings
 - `db.sqlite3` - SQLite database
 - `populate_db.py` - Sample data script
+=======
+# Quiz-App
+A full-stack Django Quiz Application with user authentication, dynamic quiz navigation, real-time answer storage, result analysis, and an admin dashboard for quiz and user management.
+>>>>>>> 86b61573ad32604e2641c9b83cd4b4c064ac9604
