@@ -1,0 +1,21 @@
+{% extends 'quiz/base.html' %}
+
+{% block content %}
+<h2>👩‍💻 Admin Dashboard</h2>
+
+<div class="row mt-4">
+    {% for quiz in quizzes %}
+    <div class="col-md-4">
+        <div class="card shadow mb-3">
+            <div class="card-body">
+                <h5>{{ quiz.title }}</h5>
+                <p>{{ quiz.description }}</p>
+                <span class="badge bg-info">
+                    {{ quiz.question_set.count }} Questions
+                </span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

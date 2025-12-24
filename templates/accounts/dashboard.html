@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - QuizMaster Pro{% endblock %}
+
+{% block content %}
+<div class="dashboard-header mb-5 animate-fade-in-up">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <h1 class="dashboard-title">
+                <i class="fas fa-chart-line me-3" style="color: var(--primary-color);"></i>
+                Welcome back, <span class="gradient-text">{{ user.username }}</span>! 🎉
+            </h1>
+            <p class="dashboard-subtitle">Ready to challenge your mind? Let's dive into some quizzes!</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'quiz:home' %}" class="btn btn-primary-modern btn-lg">
+                <i class="fas fa-play me-2"></i>Take New Quiz
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats Cards -->
+<div class="row mb-5">
+    <div class="col-md-3 mb-4">
+        <div class="stat-card animate-slide-in-right" style="animation-delay: 0.1s">
+            <div class="stat-icon">
+                <i class="fas fa-clipboard-check" style="color: var(--primary-color);"></i>
+            </div>
+            <div class="stat-number">{{ user_attempts|default:"0" }}</div>
+            <div class="stat-label">Quiz Attempts</div>
+            <div class="stat-trend">
+                <i class="fas fa-arrow-up text-success"></i>
+                <span class="text-success">Keep going!</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="stat-card animate-slide-in-right" style="animation-delay: 0.2s">
+            <div class="stat-icon">
+                <i class="fas fa-percentage" style="color: var(--success-color);"></i>
+            </div>
+            <div class="stat-number">{{ best_score|default:"0" }}%</div>
+            <div class="stat-label">Best Score</div>
+            <div class="stat-trend">
+                <i class="fas fa-star text-warning"></i>
+                <span class="text-warning">Personal Best</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="stat-card animate-slide-in-right" style="animation-delay: 0.3s">
+            <div class="stat-icon">
+                <i class="fas fa-trophy" style="color: var(--warning-color);"></i>
+            </div>
+            <div class="stat-number">{{ total_quizzes|default:"0" }}</div>
+            <div class="stat-label">Available Quizzes</div>
+            <div class="stat-trend">
+                <i class="fas fa-brain text-info"></i>
+                <span class="text-info">Ready to explore</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="stat-card animate-slide-in-right" style="animation-delay: 0.4s">
+            <div class="stat-icon">
+                <i class="fas fa-fire" style="color: var(--danger-color);"></i>
+            </div>
+            <div class="stat-number">{{ streak|default:"0" }}</div>
+            <div class="stat-label">Learning Streak</div>
+            <div class="stat-trend">
+                <i class="fas fa-calendar text-danger"></i>
+                <span class="text-danger">Days</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="card-modern animate-fade-in-up">
+            <div class="card-header-modern">
+                <h5 class="mb-0">
+                    <i class="fas fa-rocket me-2"></i>
+                    Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <a href="{% url 'quiz:home' %}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="fas fa-play fa-2x mb-2 d-block"></i>
+                            <strong>Start Quiz</strong><br>
+                            <small>Begin a new challenge</small>
+                        </a>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <a href="{% url 'quiz:dashboard' %}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="fas fa-chart-bar fa-2x mb-2 d-block"></i>
+                            <strong>View Progress</strong><br>
+                            <small>Track your performance</small>
+                        </a>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        {% if user.is_staff %}
+                            <a href="/admin/" class="btn btn-outline-primary w-100 py-3">
+                                <i class="fas fa-cog fa-2x mb-2 d-block"></i>
+                                <strong>Admin Panel</strong><br>
+                                <small>Manage quizzes</small>
+                            </a>
+                        {% else %}
+                            <a href="{% url 'quiz:home' %}" class="btn btn-outline-primary w-100 py-3">
+                                <i class="fas fa-lightbulb fa-2x mb-2 d-block"></i>
+                                <strong>Learn More</strong><br>
+                                <small>Explore topics</small>
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Motivational Section -->
+<div class="row">
+    <div class="col-12">
+        <div class="hero-section text-center animate-fade-in-up">
+            <div class="hero-content">
+                <h2 class="gradient-text mb-3">Ready for Your Next Challenge?</h2>
+                <p class="lead mb-4" style="color: var(--text-muted);">Every quiz is a step towards mastery. Start your learning journey today!</p>
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="{% url 'quiz:home' %}" class="btn btn-primary-modern btn-lg">
+                        <i class="fas fa-brain me-2"></i>Explore Quizzes
+                    </a>
+                    <a href="{% url 'quiz:dashboard' %}" class="btn btn-outline-primary btn-lg">
+                        <i class="fas fa-history me-2"></i>View History
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.dashboard-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--dark-color);
+    margin-bottom: 0.5rem;
+}
+
+.dashboard-subtitle {
+    font-size: 1.2rem;
+    color: var(--text-muted);
+    margin-bottom: 0;
+}
+
+.stat-trend {
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+}
+
+.hero-content {
+    padding: 2rem;
+}
+
+@media (max-width: 768px) {
+    .dashboard-title {
+        font-size: 2rem;
+        text-align: center;
+    }
+    
+    .col-md-4.text-end {
+        text-align: center !important;
+        margin-top: 1rem;
+    }
+}
+</style>
+{% endblock %}

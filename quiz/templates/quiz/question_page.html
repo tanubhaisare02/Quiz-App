@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} — Question {{ idx }}{% endblock %}
+{% block content %}
+<div class="card mx-auto" style="max-width:900px;">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+      <div>
+        <h4 class="card-title mb-1">{{ quiz.title }}</h4>
+        <small class="text-muted">Question {{ idx }} of {{ total }}</small>
+      </div>
+      <div>
+        <small class="text-muted">User: {% if request.user.is_authenticated %}{{ request.user.username }}{% else %}Guest{% endif %}</small>
+      </div>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      <p class="fw-bold">{{ question.text }}</p>
+
+      <div class="list-group mb-3">
+        {% for choice in question.choices.all %}
+          <label class="list-group-item list-group-item-action {% if selected_choice_id and selected_choice_id == choice.id %}active{% endif %}">
+            <input class="form-check-input me-2" type="radio" name="choice" value="{{ choice.id }}"
+              {% if selected_choice_id and selected_choice_id == choice.id %}checked{% endif %}>
+            {{ choice.text }}
+          </label>
+        {% endfor %}
+      </div>
+
+      <div class="d-flex justify-content-between">
+        {% if idx > 1 %}
+          <button type="submit" name="prev" class="btn btn-outline-secondary">Back</button>
+        {% else %}
+          <a class="btn btn-outline-secondary disabled">Back</a>
+        {% endif %}
+
+        <div>
+          {% if idx < total %}
+            <button type="submit" name="next" class="btn btn-primary">Next</button>
+          {% else %}
+            <button type="submit" name="finish" class="btn btn-success">Finish Quiz</button>
+          {% endif %}
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

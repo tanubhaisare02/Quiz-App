@@ -1,0 +1,229 @@
+{% extends "quiz/base.html" %}
+{% load quiz_filters %}
+
+{% block title %}Quiz Results - {{ attempt.quiz.title }}{% endblock %}
+
+{% block content %}
+<!-- Results Header -->
+<div class="row justify-content-center mb-4">
+    <div class="col-lg-8">
+        <div class="card card-modern animate-fade-in-up">
+            <div class="card-header-modern text-center">
+                <h1 class="mb-2">
+                    <i class="fas fa-trophy me-2"></i>Quiz Complete!
+                </h1>
+                <h3 class="mb-0">{{ attempt.quiz.title }}</h3>
+            </div>
+            <div class="card-body text-center p-5">
+                <div class="row">
+                    <div class="col-md-4 mb-4">
+                        <div class="stat-card">
+                            <div class="stat-icon text-primary">
+                                <i class="fas fa-bullseye"></i>
+                            </div>
+                            <div class="stat-number">{{ attempt.score }}</div>
+                            <div class="stat-label">Correct Answers</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <div class="stat-card">
+                            <div class="stat-icon text-info">
+                                <i class="fas fa-percentage"></i>
+                            </div>
+                            <div class="stat-number">{{ attempt.get_percentage }}%</div>
+                            <div class="stat-label">Score Percentage</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <div class="stat-card">
+                            <div class="stat-icon text-success">
+                                <i class="fas fa-medal"></i>
+                            </div>
+                            <div class="stat-number">
+                                {% if attempt.get_percentage >= 90 %}A+
+                                {% elif attempt.get_percentage >= 80 %}A
+                                {% elif attempt.get_percentage >= 70 %}B
+                                {% elif attempt.get_percentage >= 60 %}C
+                                {% else %}F
+                                {% endif %}
+                            </div>
+                            <div class="stat-label">Grade</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="progress-section mt-4">
+                    <div class="progress progress-modern" style="height: 20px;">
+                        <div class="progress-bar progress-bar-modern" 
+                             style="width: {{ attempt.get_percentage }}%"
+                             role="progressbar">
+                            {{ attempt.get_percentage }}%
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Results -->
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card card-modern animate-fade-in-up">
+            <div class="card-header-modern">
+                <h5 class="mb-0">
+                    <i class="fas fa-list-alt me-2"></i>Detailed Results
+                </h5>
+            </div>
+            <div class="card-body">
+                {% for answer in user_answers %}
+                <div class="question-result mb-4 p-4 border rounded">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h6 class="question-number mb-0">
+                            <span class="badge bg-primary me-2">Q{{ forloop.counter }}</span>
+                            {{ answer.question.text }}
+                        </h6>
+                        <div class="result-indicator">
+                            {% if answer.is_skipped %}
+                                <span class="badge bg-warning">
+                                    <i class="fas fa-forward me-1"></i>Skipped
+                                </span>
+                            {% elif answer.is_correct %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check me-1"></i>Correct
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger">
+                                    <i class="fas fa-times me-1"></i>Incorrect
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="choices-review">
+                        {% for choice in answer.question.get_choices %}
+                        <div class="choice-review mb-2 p-3 rounded
+                            {% if choice.is_correct %}bg-success bg-opacity-10 border-success
+                            {% elif answer.selected_choice and choice.id == answer.selected_choice.id and not choice.is_correct %}bg-danger bg-opacity-10 border-danger
+                            {% else %}bg-light
+                            {% endif %}">
+                            <div class="d-flex align-items-center">
+                                <span class="choice-letter me-3 badge 
+                                    {% if choice.is_correct %}bg-success
+                                    {% elif answer.selected_choice and choice.id == answer.selected_choice.id and not choice.is_correct %}bg-danger
+                                    {% else %}bg-secondary
+                                    {% endif %}">
+                                    {{ forloop.counter|get_letter }}
+                                </span>
+                                <span class="choice-text flex-grow-1">{{ choice.text }}</span>
+                                <div class="choice-indicators">
+                                    {% if choice.is_correct %}
+                                        <i class="fas fa-check text-success me-2" title="Correct Answer"></i>
+                                    {% endif %}
+                                    {% if answer.selected_choice and choice.id == answer.selected_choice.id %}
+                                        <i class="fas fa-user text-primary" title="Your Answer"></i>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                        {% if answer.is_skipped %}
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                You skipped this question.
+                            </small>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row justify-content-center mt-4">
+    <div class="col-lg-8 text-center">
+        <div class="d-flex gap-3 justify-content-center flex-wrap">
+            <a href="{% url 'quiz:dashboard' %}" class="btn btn-primary-modern">
+                <i class="fas fa-chart-line me-2"></i>View Dashboard
+            </a>
+            <a href="{% url 'quiz:home' %}" class="btn btn-outline-primary">
+                <i class="fas fa-home me-2"></i>Take Another Quiz
+            </a>
+            <button class="btn btn-outline-success" onclick="shareResults()">
+                <i class="fas fa-share me-2"></i>Share Results
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Performance Summary -->
+<div class="row justify-content-center mt-4">
+    <div class="col-lg-8">
+        <div class="card card-modern animate-fade-in-up">
+            <div class="card-body text-center">
+                <h5 class="mb-3">Performance Summary</h5>
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="performance-stat">
+                            <div class="h4 text-primary mb-1">{{ attempt.total_questions }}</div>
+                            <small class="text-muted">Total Questions</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="performance-stat">
+                            <div class="h4 text-success mb-1">{{ attempt.score }}</div>
+                            <small class="text-muted">Correct</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="performance-stat">
+                            <div class="h4 text-danger mb-1">{{ attempt.total_questions|add:attempt.score|add:"-"|add:attempt.score }}</div>
+                            <small class="text-muted">Incorrect</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="performance-stat">
+                            <div class="h4 text-warning mb-1">
+                                {% with skipped_count=user_answers|length %}
+                                    {% for answer in user_answers %}
+                                        {% if answer.is_skipped %}{{ forloop.counter0|add:"1" }}{% endif %}
+                                    {% endfor %}
+                                {% endwith %}
+                            </div>
+                            <small class="text-muted">Skipped</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function shareResults() {
+    const score = {{ attempt.get_percentage }};
+    const quizTitle = "{{ attempt.quiz.title }}";
+    const text = `I just scored ${score}% on "${quizTitle}" quiz! 🎉`;
+    
+    if (navigator.share) {
+        navigator.share({
+            title: 'Quiz Results',
+            text: text,
+            url: window.location.href
+        });
+    } else {
+        // Fallback for browsers that don't support Web Share API
+        navigator.clipboard.writeText(text + ' ' + window.location.href).then(() => {
+            alert('Results copied to clipboard!');
+        });
+    }
+}
+</script>
+{% endblock %}
