@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}{{ quiz.title }} - QuizMaster Pro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card quiz-card-modern animate-fade-in-up">
+            <div class="card-header-modern text-center">
+                <h1 class="mb-0">
+                    <i class="fas fa-brain me-2"></i>{{ quiz.title }}
+                </h1>
+            </div>
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <div class="quiz-stats d-flex justify-content-center gap-4 mb-4">
+                        <div class="stat-item text-center">
+                            <div class="stat-icon text-primary mb-2">
+                                <i class="fas fa-question-circle fa-2x"></i>
+                            </div>
+                            <div class="stat-number h4 mb-0">{{ quiz.get_questions.count }}</div>
+                            <div class="stat-label">Questions</div>
+                        </div>
+                        <div class="stat-item text-center">
+                            <div class="stat-icon text-primary mb-2">
+                                <i class="fas fa-clock fa-2x"></i>
+                            </div>
+                            <div class="stat-number h4 mb-0">~{{ quiz.get_questions.count|floatformat:0 }}</div>
+                            <div class="stat-label">Minutes</div>
+                        </div>
+                        <div class="stat-item text-center">
+                            <div class="stat-icon text-primary mb-2">
+                                <i class="fas fa-trophy fa-2x"></i>
+                            </div>
+                            <div class="stat-number h4 mb-0">100</div>
+                            <div class="stat-label">Max Score</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="quiz-description mb-4">
+                    <h5>About this Quiz</h5>
+                    <p class="text-muted">
+                        This comprehensive quiz will test your knowledge across various topics. 
+                        Take your time to read each question carefully and select the best answer. 
+                        You can navigate between questions and review your answers before submitting.
+                    </p>
+                </div>
+
+                <div class="quiz-instructions mb-4">
+                    <h5>Instructions</h5>
+                    <ul class="text-muted">
+                        <li>Read each question carefully before selecting an answer</li>
+                        <li>You can navigate between questions using the navigation buttons</li>
+                        <li>Your progress is automatically saved</li>
+                        <li>You can review and change your answers before final submission</li>
+                        <li>Once submitted, you cannot change your answers</li>
+                    </ul>
+                </div>
+
+                <div class="text-center">
+                    <a href="{% url 'quiz:take_quiz' quiz.id %}" class="btn btn-primary-modern btn-lg">
+                        <i class="fas fa-play me-2"></i>Start Quiz
+                    </a>
+                    <a href="{% url 'quiz:home' %}" class="btn btn-outline-secondary btn-lg ms-3">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Account - QuizMaster Pro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-11 col-sm-8 col-md-8 col-lg-5">
+        <div class="card border-0 shadow-xl rounded-4 overflow-hidden animate-fade-in-up">
+            <div class="card-header p-5 text-center text-white border-0" style="background: linear-gradient(135deg, var(--primary-color), var(--accent-color));">
+                <div class="brand-icon mx-auto mb-4 shadow-lg" style="background: white; width: 64px; height: 64px; border-radius: 16px; display: flex; align-items: center; justify-content: center;">
+                    <i class="fas fa-user-plus" style="color: var(--primary-color); font-size: 1.5rem;"></i>
+                </div>
+                <h3 class="fw-bold mb-2">Create Account</h3>
+                <p class="mb-0 text-white-50">Join our community of elite learners</p>
+            </div>
+            <div class="card-body p-5 bg-white">
+                <form method="post" class="needs-validation">
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger px-3 py-2 small mb-4">
+                            {% for error in form.non_field_errors %}
+                                <i class="fas fa-exclamation-circle me-2"></i> {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mb-4">
+                        <label for="{{ form.username.id_for_label }}" class="form-label small fw-bold text-uppercase text-muted">
+                            Username
+                        </label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                            <div class="text-danger x-small mt-1">{% for error in form.username.errors %}{{ error }}{% endfor %}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="{{ form.password1.id_for_label }}" class="form-label small fw-bold text-uppercase text-muted">
+                            Password
+                        </label>
+                        <div class="position-relative">
+                            {{ form.password1 }}
+                            <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y text-muted text-decoration-none toggle-password" data-target="{{ form.password1.id_for_label }}" style="z-index: 10;">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        {% if form.password1.errors %}
+                            <div class="text-danger x-small mt-1">{% for error in form.password1.errors %}{{ error }}{% endfor %}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="{{ form.password2.id_for_label }}" class="form-label small fw-bold text-uppercase text-muted">
+                            Confirm Password
+                        </label>
+                        <div class="position-relative">
+                            {{ form.password2 }}
+                            <button type="button" class="btn btn-link position-absolute end-0 top-50 translate-middle-y text-muted text-decoration-none toggle-password" data-target="{{ form.password2.id_for_label }}" style="z-index: 10;">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        {% if form.password2.errors %}
+                            <div class="text-danger x-small mt-1">{% for error in form.password2.errors %}{{ error }}{% endfor %}</div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-modern w-100 py-3 fw-bold shadow-lg">
+                        Create Account <i class="fas fa-arrow-right ms-2"></i>
+                    </button>
+                </form>
+            </div>
+            <div class="card-footer bg-light border-top p-4 text-center">
+                <span class="text-muted small">Already have an account? 
+                    <a href="{% url 'accounts:login' %}" class="fw-bold text-decoration-none" style="color: var(--primary-color);">Sign In</a>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .shadow-xl { box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.15) !important; }
+    .x-small { font-size: 0.7rem; }
+    
+    #id_username, #id_password1, #id_password2 {
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 12px 16px;
+        font-size: 1rem;
+        transition: all 0.3s;
+        width: 100%;
+        outline: none;
+    }
+    #id_username:focus, #id_password1:focus, #id_password2:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.08);
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add padding to password fields to prevent text overlapping with the eye icon
+    var pwd1 = document.getElementById('id_password1');
+    var pwd2 = document.getElementById('id_password2');
+    if (pwd1) pwd1.classList.add('pe-5');
+    if (pwd2) pwd2.classList.add('pe-5');
+
+    document.querySelectorAll('.toggle-password').forEach(function(button) {
+        button.addEventListener('click', function() {
+            var targetId = this.getAttribute('data-target');
+            var passwordInput = document.getElementById(targetId);
+            var icon = this.querySelector('i');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,738 @@
+{% extends "base.html" %}
+{% load quiz_filters %}
+
+{% block title %}{{ quiz.title }} - Question {{ current_index }}{% endblock %}
+
+{% block content %}
+<!-- Quiz Header -->
+<div class="quiz-header mb-4 animate-fade-in-up">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <h1 class="quiz-title-header">
+                <i class="fas fa-brain me-2"></i>{{ quiz.title }}
+            </h1>
+            <p class="quiz-subtitle">Question {{ current_index }} of {{ total_questions }}</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="quiz-timer" id="quizTimer">
+                <i class="fas fa-clock me-2"></i>
+                <span id="timeDisplay">00:00</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Progress Indicator -->
+<div class="progress-section mb-4 animate-slide-in-right">
+    <div class="progress-info d-flex justify-content-between align-items-center mb-2">
+        <span class="progress-label">Progress</span>
+        <span class="progress-percentage">{{ current_index|floatformat:0 }}/{{ total_questions }} ({{ progress_percentage|floatformat:0 }}%)</span>
+    </div>
+    <div class="progress progress-modern">
+        <div class="progress-bar progress-bar-modern" 
+             role="progressbar" 
+             style="width: {{ progress_percentage }}%"
+             aria-valuenow="{{ current_index }}" 
+             aria-valuemin="0" 
+             aria-valuemax="{{ total_questions }}">
+        </div>
+    </div>
+</div>
+
+{% if current_question %}
+<div class="row">
+    <!-- Question Section -->
+    <div class="col-lg-8 mb-4">
+        <div class="question-card card-modern animate-fade-in-up">
+            <div class="question-header">
+                <div class="question-number">
+                    <span class="question-badge">Q{{ current_index }}</span>
+                </div>
+                <div class="question-difficulty">
+                    <span class="difficulty-badge difficulty-{{ current_question.difficulty|default:'medium' }}">
+                        {% if current_question.difficulty == 'easy' %}
+                            <i class="fas fa-seedling"></i> Easy
+                        {% elif current_question.difficulty == 'hard' %}
+                            <i class="fas fa-fire"></i> Hard
+                        {% else %}
+                            <i class="fas fa-star"></i> Medium
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            
+            <div class="question-body">
+                <h3 class="question-text">{{ current_question.text }}</h3>
+                
+                <form id="answerForm" class="mt-4">
+                    {% csrf_token %}
+                    <input type="hidden" name="question_id" value="{{ current_question.id }}">
+                    
+                    <div class="answer-choices">
+                        {% for choice in current_question.get_choices %}
+                        <div class="answer-choice-modern" data-choice-id="{{ choice.id }}">
+                            <input type="radio" name="choice_id" value="{{ choice.id }}" 
+                                   id="choice_{{ choice.id }}" class="choice-input"
+                                   {% if user_answer.selected_choice.id == choice.id %}checked{% endif %}>
+                            <label for="choice_{{ choice.id }}" class="choice-label">
+                                <div class="choice-indicator">
+                                    <span class="choice-letter">{{ forloop.counter|get_letter }}</span>
+                                </div>
+                                <div class="choice-content">
+                                    <span class="choice-text">{{ choice.text }}</span>
+                                </div>
+                                <div class="choice-check">
+                                    <i class="fas fa-check"></i>
+                                </div>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation & Overview -->
+    <div class="col-lg-4">
+        <!-- Navigation Controls -->
+        <div class="navigation-card card-modern mb-4 animate-slide-in-right">
+            <div class="card-header-modern">
+                <h6 class="mb-0">
+                    <i class="fas fa-compass me-2"></i>Navigation
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-3">
+                    {% if current_index > 1 %}
+                    <a href="?q={{ current_index|add:'-1' }}" class="btn btn-outline-secondary btn-nav">
+                        <i class="fas fa-arrow-left me-2"></i>Previous Question
+                    </a>
+                    {% endif %}
+                    
+                    <button type="button" class="btn btn-warning btn-nav" onclick="skipQuestion()">
+                        <i class="fas fa-forward me-2"></i>Skip Question
+                    </button>
+                    
+                    {% if current_index < total_questions %}
+                    <button type="button" class="btn btn-primary-modern btn-nav" onclick="saveAndNext()">
+                        <i class="fas fa-arrow-right me-2"></i>Next Question
+                    </button>
+                    {% else %}
+                    <button type="button" class="btn btn-success-modern btn-nav" onclick="submitQuiz()">
+                        <i class="fas fa-check-circle me-2"></i>Submit Quiz
+                    </button>
+                    {% endif %}
+                </div>
+                
+                <div class="confidence-meter mt-4 p-4">
+                    <label class="form-label">Confidence Level:</label>
+                    <div class="confidence-slider">
+                        <input type="range" class="form-range" min="1" max="5" value="3" id="confidenceSlider">
+                        <div class="confidence-labels">
+                            <span>Not Sure</span>
+                            <span>Very Sure</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Question Overview -->
+        <div class="overview-card card-modern animate-slide-in-right" style="animation-delay: 0.2s">
+            <div class="card-header-modern">
+                <h6 class="mb-0">
+                    <i class="fas fa-list me-2"></i>Question Overview
+                </h6>
+            </div>
+            <div class="card-body p-4">
+                <div class="question-grid">
+                    {% for question in questions %}
+                    <a href="?q={{ forloop.counter }}" 
+                       class="question-nav-btn {% if forloop.counter == current_index %}active{% endif %} {% if forloop.counter in answered_questions %}answered{% endif %}"
+                       title="Question {{ forloop.counter }}">
+                        {{ forloop.counter }}
+                    </a>
+                    {% endfor %}
+                </div>
+                
+                <div class="overview-stats mt-3">
+                    <div class="stat-item">
+                        <span class="stat-label">Answered:</span>
+                        <span class="stat-value">{{ answered_count }}/{{ total_questions }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Remaining:</span>
+                        <span class="stat-value">{{ remaining_count }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="quick-actions mt-4">
+            <button class="btn btn-outline-info btn-sm" onclick="markForReview()">
+                <i class="fas fa-bookmark me-1"></i>Mark for Review
+            </button>
+            <button class="btn btn-outline-warning btn-sm" onclick="showHint()">
+                <i class="fas fa-lightbulb me-1"></i>Hint
+            </button>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="empty-state text-center py-5">
+    <div class="empty-icon mb-3">
+        <i class="fas fa-exclamation-triangle fa-4x text-warning"></i>
+    </div>
+    <h4 class="empty-title">No Questions Available</h4>
+    <p class="empty-description">This quiz doesn't have any questions yet.</p>
+    <a href="{% url 'quiz:home' %}" class="btn btn-primary-modern">
+        <i class="fas fa-home me-2"></i>Back to Home
+    </a>
+</div>
+{% endif %}
+
+<!-- Floating Action Button -->
+<div class="floating-actions">
+    <button class="fab-main" onclick="toggleFAB()">
+        <i class="fas fa-ellipsis-v"></i>
+    </button>
+    <div class="fab-menu" id="fabMenu">
+        <button class="fab-item" onclick="pauseQuiz()" title="Pause Quiz">
+            <i class="fas fa-pause"></i>
+        </button>
+        <button class="fab-item" onclick="showProgress()" title="Show Progress">
+            <i class="fas fa-chart-pie"></i>
+        </button>
+        <button class="fab-item" onclick="exitQuiz()" title="Exit Quiz">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let startTime = Date.now();
+let timerInterval;
+
+// Timer functionality
+function startTimer() {
+    timerInterval = setInterval(function() {
+        const elapsed = Date.now() - startTime;
+        const minutes = Math.floor(elapsed / 60000);
+        const seconds = Math.floor((elapsed % 60000) / 1000);
+        document.getElementById('timeDisplay').textContent = 
+            `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }, 1000);
+}
+
+function saveAnswer(choiceId = null) {
+    const formData = new FormData();
+    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+    formData.append('question_id', document.querySelector('[name=question_id]').value);
+    if (choiceId) {
+        formData.append('choice_id', choiceId);
+    }
+
+    fetch('{% url "quiz:save_answer" quiz.id %}', {
+        method: 'POST',
+        body: formData
+    });
+}
+
+function saveAndNext() {
+    const selectedChoice = document.querySelector('input[name="choice_id"]:checked');
+    if (selectedChoice) {
+        saveAnswer(selectedChoice.value);
+        showSuccessAnimation();
+    }
+    
+    {% if current_index < total_questions %}
+    setTimeout(() => {
+        window.location.href = '?q={{ current_index|add:"1" }}';
+    }, 300);
+    {% endif %}
+}
+
+function skipQuestion() {
+    saveAnswer();
+    {% if current_index < total_questions %}
+    window.location.href = '?q={{ current_index|add:"1" }}';
+    {% endif %}
+}
+
+function submitQuiz() {
+    if (confirm('Are you sure you want to submit the quiz? You cannot change your answers after submission.')) {
+        const selectedChoice = document.querySelector('input[name="choice_id"]:checked');
+        if (selectedChoice) {
+            saveAnswer(selectedChoice.value);
+        }
+        
+        setTimeout(() => {
+            const formData = new FormData();
+            formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+            
+            fetch('{% url "quiz:submit_quiz" quiz.id %}', {
+                method: 'POST',
+                body: formData
+            }).then(response => {
+                if (response.redirected) {
+                    window.location.href = response.url;
+                }
+            });
+        }, 100);
+    }
+}
+
+function showSuccessAnimation() {
+    const selectedChoice = document.querySelector('.answer-choice-modern.selected');
+    if (selectedChoice) {
+        selectedChoice.classList.add('success-animation');
+        setTimeout(() => {
+            selectedChoice.classList.remove('success-animation');
+        }, 600);
+    }
+}
+
+function markForReview() {
+    const currentBtn = document.querySelector('.question-nav-btn.active');
+    if (currentBtn) {
+        currentBtn.classList.add('marked-review');
+        showToast('Question marked for review', 'info');
+    }
+}
+
+function showHint() {
+    showToast('Hint: Read the question carefully and eliminate obviously wrong answers first.', 'info');
+}
+
+function toggleFAB() {
+    const fabMenu = document.getElementById('fabMenu');
+    fabMenu.classList.toggle('active');
+}
+
+function pauseQuiz() {
+    clearInterval(timerInterval);
+    showToast('Quiz paused. Click anywhere to resume.', 'warning');
+    document.addEventListener('click', function resumeHandler() {
+        startTimer();
+        document.removeEventListener('click', resumeHandler);
+    });
+}
+
+function showProgress() {
+    const answered = {{ answered_count }};
+    const total = {{ total_questions }};
+    const percentage = Math.round((answered / total) * 100);
+    showToast(`Progress: ${answered}/${total} questions answered (${percentage}%)`, 'info');
+}
+
+function exitQuiz() {
+    if (confirm('Are you sure you want to exit? Your progress will be saved.')) {
+        window.location.href = '{% url "quiz:home" %}';
+    }
+}
+
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `toast-notification toast-${type}`;
+    toast.innerHTML = `
+        <i class="fas fa-info-circle me-2"></i>
+        ${message}
+    `;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.classList.add('show');
+    }, 100);
+    
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => {
+            document.body.removeChild(toast);
+        }, 300);
+    }, 3000);
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    startTimer();
+    
+    // Auto-save when choice is selected
+    document.querySelectorAll('input[name="choice_id"]').forEach(input => {
+        input.addEventListener('change', function() {
+            saveAnswer(this.value);
+        });
+    });
+
+    // Handle answer choice clicks
+    document.querySelectorAll('.answer-choice-modern').forEach(choice => {
+        choice.addEventListener('click', function() {
+            const radio = this.querySelector('input[type="radio"]');
+            radio.checked = true;
+            
+            // Remove selected class from all choices
+            document.querySelectorAll('.answer-choice-modern').forEach(c => c.classList.remove('selected'));
+            // Add selected class to clicked choice
+            this.classList.add('selected');
+            
+            saveAnswer(radio.value);
+        });
+    });
+
+    // Set initial selected state
+    const checkedChoice = document.querySelector('input[name="choice_id"]:checked');
+    if (checkedChoice) {
+        checkedChoice.closest('.answer-choice-modern').classList.add('selected');
+    }
+    
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        if (e.key >= '1' && e.key <= '4') {
+            const choiceIndex = parseInt(e.key) - 1;
+            const choices = document.querySelectorAll('.answer-choice-modern');
+            if (choices[choiceIndex]) {
+                choices[choiceIndex].click();
+            }
+        } else if (e.key === 'ArrowRight' || e.key === 'Enter') {
+            {% if current_index < total_questions %}
+            saveAndNext();
+            {% else %}
+            submitQuiz();
+            {% endif %}
+        } else if (e.key === 'ArrowLeft') {
+            {% if current_index > 1 %}
+            window.location.href = '?q={{ current_index|add:"-1" }}';
+            {% endif %}
+        }
+    });
+});
+</script>
+
+<style>
+.quiz-title-header {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--dark-color);
+    margin-bottom: 0.5rem;
+}
+
+.quiz-subtitle {
+    color: #64748b;
+    font-size: 1.1rem;
+    margin-bottom: 0;
+}
+
+.quiz-timer {
+    background: white;
+    padding: 12px 20px;
+    border-radius: 50px;
+    box-shadow: var(--shadow-md);
+    font-weight: 600;
+    color: var(--primary-color);
+    font-size: 1.1rem;
+}
+
+.progress-section {
+    background: white;
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-sm);
+}
+
+.progress-label {
+    font-weight: 600;
+    color: var(--dark-color);
+}
+
+.progress-percentage {
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.question-card {
+    min-height: 300px;
+}
+
+.question-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 1.5rem 0;
+}
+
+.question-badge {
+    background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.question-body {
+    padding: 1.5rem;
+}
+
+.question-text {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--dark-color);
+    line-height: 1.6;
+    margin-bottom: 2rem;
+}
+
+.answer-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.choice-input {
+    display: none;
+}
+
+.choice-label {
+    display: flex;
+    align-items: center;
+    padding: 1.25rem;
+    background: white;
+    border: 2px solid #e2e8f0;
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    transition: var(--transition);
+    margin-bottom: 0;
+}
+
+.choice-label:hover {
+    border-color: var(--primary-color);
+    background: #f8fafc;
+    transform: translateX(4px);
+}
+
+.choice-input:checked + .choice-label {
+    border-color: var(--primary-color);
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(99, 102, 241, 0.05));
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+}
+
+.choice-indicator {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 1rem;
+    font-weight: 700;
+    color: #64748b;
+    transition: var(--transition);
+}
+
+.choice-input:checked + .choice-label .choice-indicator {
+    background: var(--primary-color);
+    color: white;
+}
+
+.choice-content {
+    flex: 1;
+}
+
+.choice-text {
+    font-size: 1.1rem;
+    color: var(--dark-color);
+    font-weight: 500;
+}
+
+.choice-check {
+    opacity: 0;
+    color: var(--success-color);
+    font-size: 1.2rem;
+    transition: var(--transition);
+}
+
+.choice-input:checked + .choice-label .choice-check {
+    opacity: 1;
+}
+
+.btn-nav {
+    border-radius: 10px;
+    font-weight: 600;
+    padding: 12px 20px;
+}
+
+.confidence-slider {
+    margin-top: 0.5rem;
+}
+
+.confidence-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: #64748b;
+    margin-top: 0.5rem;
+}
+
+.question-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 1rem;
+}
+
+.question-nav-btn.marked-review {
+    background: var(--warning-color) !important;
+    border-color: var(--warning-color) !important;
+    color: white !important;
+}
+
+.overview-stats {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 1rem;
+}
+
+.stat-item {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+.stat-value {
+    font-weight: 600;
+    color: var(--dark-color);
+}
+
+.quick-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.floating-actions {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    z-index: 1000;
+}
+
+.fab-main {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    box-shadow: var(--shadow-lg);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.fab-main:hover {
+    transform: scale(1.1);
+    box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
+}
+
+.fab-menu {
+    position: absolute;
+    bottom: 70px;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: var(--transition);
+    pointer-events: none;
+}
+
+.fab-menu.active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: all;
+}
+
+.fab-item {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: white;
+    color: var(--primary-color);
+    border: 2px solid var(--primary-color);
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: var(--shadow-md);
+}
+
+.fab-item:hover {
+    background: var(--primary-color);
+    color: white;
+}
+
+.success-animation {
+    animation: successPulse 0.6s ease-out;
+}
+
+@keyframes successPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); background: rgba(16, 185, 129, 0.2); }
+    100% { transform: scale(1); }
+}
+
+.toast-notification {
+    position: fixed;
+    top: 100px;
+    right: 2rem;
+    background: white;
+    padding: 1rem 1.5rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-lg);
+    border-left: 4px solid var(--primary-color);
+    z-index: 1001;
+    transform: translateX(100%);
+    transition: var(--transition);
+    max-width: 300px;
+}
+
+.toast-notification.show {
+    transform: translateX(0);
+}
+
+.toast-info {
+    border-left-color: var(--primary-color);
+}
+
+.toast-warning {
+    border-left-color: var(--warning-color);
+}
+
+.toast-success {
+    border-left-color: var(--success-color);
+}
+
+@media (max-width: 768px) {
+    .quiz-title-header {
+        font-size: 1.5rem;
+    }
+    
+    .question-text {
+        font-size: 1.2rem;
+    }
+    
+    .floating-actions {
+        bottom: 1rem;
+        right: 1rem;
+    }
+    
+    .question-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+</style>
+{% endblock %}
